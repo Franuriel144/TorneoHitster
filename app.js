@@ -14,8 +14,28 @@ function update(){document.querySelector('#legend').innerHTML=levels[level].map(
 document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(spinning)return;level=b.dataset.level;colors=palettes[level];document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===b));result.textContent='PULSA EL CENTRO PARA GIRAR';update()});
 spin.onclick=()=>{if(spinning)return;audio=audio||new AudioContext();audio.resume();spinning=true;spin.disabled=true;result.textContent='GIRANDO...';let chosen=random(5),offset=(random(8001)/10000-.4)*(2*Math.PI/5),target=-chosen*2*Math.PI/5+offset,begin=angle,delta=((target-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+Math.PI*2*(6+random(3)),start=performance.now(),last=-1;function frame(now){let t=Math.min(1,(now-start)/6000),ease=1-Math.pow(1-t,4);angle=begin+delta*ease;draw();let tick=Math.floor(angle/(2*Math.PI/5));if(tick!==last){tone(600,0.035);last=tick}if(t<1)requestAnimationFrame(frame);else{angle%=Math.PI*2;spinning=false;spin.disabled=false;result.innerHTML='<div class="winner" style="--winner:'+colors[chosen]+'"><img src="'+assetUrl(assets[level][chosen])+'" alt=""><strong>'+levels[level][chosen]+'</strong></div>';tone(660,.18);setTimeout(()=>tone(880,.3),180)}}requestAnimationFrame(frame)};
 document.querySelector('#fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('#stage').requestFullscreen().catch(()=>{result.textContent='No se puede activar la pantalla completa en este navegador'})};
-function card(){let cells=Array.from({length:25},(_,i)=>i%5);for(let i=cells.length-1;i>0;i--){let j=random(i+1);[cells[i],cells[j]]=[cells[j],cells[i]]}return '<div class="bingo-card"><div class="grid">'+cells.map(i=>'<div class="cell" style="background:'+colors[i]+'"></div>').join('')+'</div><div class="answer"></div></div>'}
-function preview(){document.querySelector('#preview').innerHTML=card(0)}
+const format = document.querySelector('#format');
+
+function card() {
+  const size = Number(format.value);
+  const palette = [...colors];
+  if (size === 4) palette.splice(random(palette.length), 1);
+
+  const cells = palette.flatMap(color => Array(size).fill(color));
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = random(i + 1);
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+
+  const squares = cells.map(color => `<div class="cell" style="background:${color}"></div>`).join('');
+  return `<div class="bingo-card"><div class="grid" style="--size:${size}">${squares}</div><div class="answer"></div></div>`;
+}
+
+function preview() {
+  document.querySelector('#preview').innerHTML = card();
+}
+
+format.onchange = preview;
 document.querySelector('#shuffle').onclick=preview;
 const quantity=document.querySelector('#quantity');function count(){let n=Number(quantity.value);document.querySelector('#sheet-count').textContent=Number.isInteger(n)&&n>=1&&n<=300?Math.ceil(n/3)+' hojas A4 · hasta 3 cartones por hoja':'Introduce un número entre 1 y 300'}quantity.oninput=count;
 document.querySelector('#print').onclick=()=>{if(!quantity.reportValidity())return;let n=Number(quantity.value);if(!Number.isInteger(n)||n<1||n>300)return;let html='';for(let i=0;i<n;i++){if(i%3===0)html+='<div class="print-page">';html+='<div class="print-card">'+card()+'</div>';if(i%3===2||i===n-1)html+='</div>'}document.querySelector('#print-area').innerHTML=html;window.print()};
