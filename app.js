@@ -12,7 +12,7 @@ function draw(){ctx.clearRect(0,0,800,800);ctx.save();ctx.translate(400,400);ctx
 function tone(freq,duration=0.05){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}
 function update(){document.querySelector('#legend').innerHTML=levels[level].map((name,i)=>'<div class="legend-item"><span class="dot" style="background:'+colors[i]+'"></span>'+name+'</div>').join('');draw();preview()}
 document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(spinning)return;level=b.dataset.level;colors=palettes[level];document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===b));result.textContent='PULSA EL CENTRO PARA GIRAR';update()});
-spin.onclick=()=>{if(spinning)return;audio=audio||new AudioContext();audio.resume();spinning=true;spin.disabled=true;result.textContent='GIRANDO...';let chosen=random(5),offset=(random(8001)/10000-.4)*(2*Math.PI/5),target=-chosen*2*Math.PI/5+offset,begin=angle,delta=((target-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+Math.PI*2*(6+random(3)),start=performance.now(),last=-1;function frame(now){let t=Math.min(1,(now-start)/6000),ease=1-Math.pow(1-t,4);angle=begin+delta*ease;draw();let tick=Math.floor(angle/(2*Math.PI/5));if(tick!==last){tone(600,0.035);last=tick}if(t<1)requestAnimationFrame(frame);else{angle%=Math.PI*2;spinning=false;spin.disabled=false;result.innerHTML='<div class="winner" style="--winner:'+colors[chosen]+'"><img src="'+assetUrl(assets[level][chosen])+'" alt=""><strong>'+levels[level][chosen]+'</strong></div>';tone(660,.18);setTimeout(()=>tone(880,.3),180)}}requestAnimationFrame(frame)};
+spin.onclick=()=>{if(spinning)return;audio=audio||new AudioContext();audio.resume();spinning=true;spin.disabled=true;responseStart.disabled=true;result.textContent='GIRANDO...';let chosen=random(5),offset=(random(8001)/10000-.4)*(2*Math.PI/5),target=-chosen*2*Math.PI/5+offset,begin=angle,delta=((target-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+Math.PI*2*(6+random(3)),start=performance.now(),last=-1;function frame(now){let t=Math.min(1,(now-start)/6000),ease=1-Math.pow(1-t,4);angle=begin+delta*ease;draw();let tick=Math.floor(angle/(2*Math.PI/5));if(tick!==last){tone(600,0.035);last=tick}if(t<1)requestAnimationFrame(frame);else{angle%=Math.PI*2;spinning=false;spin.disabled=false;responseStart.disabled=false;result.innerHTML='<div class="winner" style="--winner:'+colors[chosen]+'"><img src="'+assetUrl(assets[level][chosen])+'" alt=""><strong>'+levels[level][chosen]+'</strong></div>';tone(660,.18);setTimeout(()=>tone(880,.3),180)}}requestAnimationFrame(frame)};
 document.querySelector('#fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('#stage').requestFullscreen().catch(()=>{result.textContent='No se puede activar la pantalla completa en este navegador'})};
 const format = document.querySelector('#format');
 
@@ -41,3 +41,33 @@ const quantity=document.querySelector('#quantity');function count(){let n=Number
 document.querySelector('#print').onclick=()=>{if(!quantity.reportValidity())return;let n=Number(quantity.value);if(!Number.isInteger(n)||n<1||n>300)return;let html='';for(let i=0;i<n;i++){if(i%3===0)html+='<div class="print-page">';html+='<div class="print-card">'+card()+'</div>';if(i%3===2||i===n-1)html+='</div>'}document.querySelector('#print-area').innerHTML=html;window.print()};
 update();count();
 
+
+const stage = document.querySelector('#stage');
+const responseStart = document.querySelector('#response-start');
+const responseClock = document.querySelector('#response-clock');
+const seconds = document.querySelector('#seconds');
+let clockFrame;
+
+responseStart.addEventListener('click', () => {
+  if (document.fullscreenElement !== stage || spinning || responseClock.open) return;
+  const duration = 15000;
+  const deadline = performance.now() + duration;
+  responseClock.showModal();
+
+  function tick() {
+    const remaining = Math.max(0, deadline - performance.now());
+    seconds.textContent = Math.ceil(remaining / 1000);
+    responseClock.style.setProperty('--arc', (remaining / duration * 360) + 'deg');
+    if (remaining > 0) clockFrame = requestAnimationFrame(tick);
+    else responseClock.close();
+  }
+  tick();
+});
+
+responseClock.addEventListener('close', () => cancelAnimationFrame(clockFrame));
+document.querySelector('#clock-close').addEventListener('click', () => responseClock.close());
+document.addEventListener('fullscreenchange', () => {
+  const maximized = document.fullscreenElement === stage;
+  document.querySelector('#fullscreen').textContent = maximized ? '⛶ Reducir' : '⛶ Ampliar';
+  if (!maximized && responseClock.open) responseClock.close();
+});

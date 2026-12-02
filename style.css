@@ -48,3 +48,40 @@
   .print-card:nth-child(3) .answer { grid-area: answer; }
 }
 
+
+.response-start {
+  display: none;
+  align-items: center;
+  gap: .55em;
+  padding: .6em 1em;
+  margin: 0 .6em 0 auto;
+  border: 1px solid var(--lime);
+  border-radius: 2em;
+  background: #232719;
+  color: var(--lime);
+  font-weight: bold;
+}
+.stage:fullscreen .response-start { display: inline-flex; }
+.response-start:hover:enabled { background: var(--lime); color: #141414; }
+.response-start:disabled { opacity: .45; cursor: wait; }
+.response-start span { font-size: 1.3em; }
+#response-clock {
+  border: 0;
+  padding: 1rem;
+  background: transparent;
+  color: white;
+  text-align: center;
+}
+#response-clock::backdrop { background: rgba(5, 6, 8, .93); }
+#clock-title { font-weight: bold; letter-spacing: .12em; text-transform: uppercase; }
+.clock-face {
+  width: min(52vmin, 440px);
+  aspect-ratio: 1;
+  margin: 1.5rem auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(closest-side, #111214 95%, transparent 96%),
+              conic-gradient(var(--lime) var(--arc, 360deg), #34362d 0);
+}
+#seconds { color: var(--lime); font: bold min(23vmin, 190px)/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
