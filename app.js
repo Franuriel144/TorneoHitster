@@ -68,6 +68,7 @@ responseClock.addEventListener('close', () => cancelAnimationFrame(clockFrame));
 document.querySelector('#clock-close').addEventListener('click', () => responseClock.close());
 document.addEventListener('fullscreenchange', () => {
   const maximized = document.fullscreenElement === stage;
+  responseStart.hidden = !maximized;
   document.querySelector('#fullscreen').textContent = maximized ? '⛶ Reducir' : '⛶ Ampliar';
   if (!maximized && responseClock.open) responseClock.close();
 });
