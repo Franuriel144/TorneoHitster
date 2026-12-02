@@ -50,7 +50,7 @@ let clockFrame;
 
 responseStart.addEventListener('click', () => {
   if (document.fullscreenElement !== stage || spinning || responseClock.open) return;
-  const duration = 15000;
+  const duration = Number(document.querySelector('#response-duration').value) * 1000;
   const deadline = performance.now() + duration;
   responseClock.showModal();
 

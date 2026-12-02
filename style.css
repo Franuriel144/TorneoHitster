@@ -97,3 +97,7 @@
               conic-gradient(var(--lime) var(--arc, 360deg), #34362d 0);
 }
 #seconds { color: var(--lime); font: bold min(23vmin, 190px)/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+
+.duration-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+.duration-setting label { font-size: .9rem; font-weight: bold; }
+.duration-setting select { color-scheme: dark; font: inherit; font-size: .875rem; padding: .6rem; color: var(--lime); background: #17191c; border: 1px solid #687339; border-radius: 5px; }
