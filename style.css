@@ -32,11 +32,19 @@
   .print-card:nth-child(2) { left: calc(var(--card-width) + var(--cut-gap)); }
   .print-card:nth-child(3) {
     top: calc(var(--card-height) + var(--cut-gap));
-    left: calc(50% + var(--card-height) / 2);
-    transform-origin: top left;
-    transform: rotate(90deg);
+    left: calc((100% - var(--card-height)) / 2);
+    width: var(--card-height);
+    height: var(--card-width);
   }
   .print-card .bingo-card { width: 100%; height: 100%; padding: 4mm; gap: 4mm; }
   .print-card .grid { gap: 2.5mm; }
+  .print-card:nth-child(3) .bingo-card {
+    display: grid;
+    grid-template-columns: 1fr calc(var(--card-width) - 8mm);
+    grid-template-areas: "answer colors";
+    grid-template-rows: 1fr;
+  }
+  .print-card:nth-child(3) .grid { grid-area: colors; }
+  .print-card:nth-child(3) .answer { grid-area: answer; }
 }
 
