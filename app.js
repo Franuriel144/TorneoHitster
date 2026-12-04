@@ -12,7 +12,7 @@ function draw(){ctx.clearRect(0,0,800,800);ctx.save();ctx.translate(400,400);ctx
 function tone(freq,duration=0.05){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}
 function update(){document.querySelector('#legend').innerHTML=levels[level].map((name,i)=>'<div class="legend-item"><span class="dot" style="background:'+colors[i]+'"></span>'+name+'</div>').join('');draw();preview()}
 document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(spinning)return;level=b.dataset.level;colors=palettes[level];document.querySelectorAll('[data-level]').forEach(x=>x.classList.toggle('active',x===b));result.textContent='PULSA EL CENTRO PARA GIRAR';update()});
-spin.onclick=()=>{if(spinning)return;audio=audio||new AudioContext();audio.resume();spinning=true;spin.disabled=true;responseStart.disabled=true;result.textContent='GIRANDO...';let chosen=random(5),offset=(random(8001)/10000-.4)*(2*Math.PI/5),target=-chosen*2*Math.PI/5+offset,begin=angle,delta=((target-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+Math.PI*2*(6+random(3)),start=performance.now(),last=-1;function frame(now){let t=Math.min(1,(now-start)/6000),ease=1-Math.pow(1-t,4);angle=begin+delta*ease;draw();let tick=Math.floor(angle/(2*Math.PI/5));if(tick!==last){tone(600,0.035);last=tick}if(t<1)requestAnimationFrame(frame);else{angle%=Math.PI*2;spinning=false;spin.disabled=false;responseStart.disabled=false;result.innerHTML='<div class="winner" style="--winner:'+colors[chosen]+'"><img src="'+assetUrl(assets[level][chosen])+'" alt=""><strong>'+levels[level][chosen]+'</strong></div>';tone(660,.18);setTimeout(()=>tone(880,.3),180)}}requestAnimationFrame(frame)};
+spin.onclick=()=>{if(spinning || responseClock.open || spin.disabled)return;audio=audio||new AudioContext();audio.resume();spinning=true;spin.disabled=true;responseStart.disabled=true;result.textContent='GIRANDO...';let chosen=random(5),offset=(random(8001)/10000-.4)*(2*Math.PI/5),target=-chosen*2*Math.PI/5+offset,begin=angle,delta=((target-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)+Math.PI*2*(6+random(3)),start=performance.now(),last=-1;function frame(now){let t=Math.min(1,(now-start)/6000),ease=1-Math.pow(1-t,4);angle=begin+delta*ease;draw();let tick=Math.floor(angle/(2*Math.PI/5));if(tick!==last){tone(600,0.035);last=tick}if(t<1)requestAnimationFrame(frame);else{angle%=Math.PI*2;spinning=false;result.innerHTML='<div class="winner" style="--winner:'+colors[chosen]+'"><img src="'+assetUrl(assets[level][chosen])+'" alt=""><strong>'+levels[level][chosen]+'</strong></div>';showRound(chosen);tone(660,.18);setTimeout(()=>tone(880,.3),180)}}requestAnimationFrame(frame)};
 document.querySelector('#fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.querySelector('#stage').requestFullscreen().catch(()=>{result.textContent='No se puede activar la pantalla completa en este navegador'})};
 const format = document.querySelector('#format');
 
@@ -48,11 +48,47 @@ const responseClock = document.querySelector('#response-clock');
 const seconds = document.querySelector('#seconds');
 let clockFrame;
 
-responseStart.addEventListener('click', () => {
-  if (document.fullscreenElement !== stage || spinning || responseClock.open) return;
+const roundOptions = document.querySelector('#round-options');
+const roundStart = document.querySelector('#round-start');
+const answers = {
+  'solo-group': ['Grupo', 'Solista'],
+  'before-after': ['Antes', 'Después'],
+  '4-years': ['Año de publicación (±4 años)'],
+  '2-years': ['Año de publicación (±2 años)'],
+  '3-years': ['Año de publicación (±3 años)'],
+  decade: ['Década de publicación'],
+  title: ['Título de la canción'],
+  year: ['Año exacto de publicación'],
+  artist: ['Nombre del grupo o cantante']
+};
+
+function showRound(index) {
+  const category = assets[level][index];
+  const choices = answers[category];
+  roundOptions.replaceChildren(result.firstElementChild.cloneNode(true));
+  const prompt = document.createElement('p');
+  prompt.className = 'answer-prompt';
+  prompt.textContent = choices.join('  /  ');
+  roundOptions.append(prompt);
+  if (category === 'before-after') {
+    const hint = document.createElement('p');
+    hint.textContent = 'El año 2000 cuenta como «Después».';
+    roundOptions.append(hint);
+  }
+  roundOptions.style.setProperty('--category', colors[index]);
+  roundOptions.hidden = false;
+  roundStart.hidden = false;
+  responseClock.classList.add('awaiting-response');
+  responseClock.showModal();
+  roundStart.focus();
+}
+
+function startCountdown() {
+  roundStart.hidden = true;
+  responseClock.classList.remove('awaiting-response');
   const duration = Number(document.querySelector('#response-duration').value) * 1000;
   const deadline = performance.now() + duration;
-  responseClock.showModal();
+  document.querySelector('#clock-close').focus();
 
   function tick() {
     const remaining = Math.max(0, deadline - performance.now());
@@ -62,9 +98,30 @@ responseStart.addEventListener('click', () => {
     else responseClock.close();
   }
   tick();
+}
+
+responseClock.addEventListener('click', () => {
+  if (!roundStart.hidden) startCountdown();
 });
 
-responseClock.addEventListener('close', () => cancelAnimationFrame(clockFrame));
+responseClock.addEventListener('cancel', event => {
+  if (!roundStart.hidden) event.preventDefault();
+});
+
+responseStart.addEventListener('click', () => {
+  if (document.fullscreenElement !== stage || spinning || responseClock.open) return;
+  responseClock.showModal();
+  startCountdown();
+});
+
+responseClock.addEventListener('close', () => {
+  cancelAnimationFrame(clockFrame);
+  roundOptions.hidden = true;
+  roundStart.hidden = true;
+  responseClock.classList.remove('awaiting-response');
+  spin.disabled = spinning;
+  responseStart.disabled = spinning;
+});
 document.querySelector('#clock-close').addEventListener('click', () => responseClock.close());
 document.addEventListener('fullscreenchange', () => {
   const maximized = document.fullscreenElement === stage;

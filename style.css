@@ -101,3 +101,24 @@
 .duration-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
 .duration-setting label { font-size: .9rem; font-weight: bold; }
 .duration-setting select { color-scheme: dark; font: inherit; font-size: .875rem; padding: .6rem; color: var(--lime); background: #17191c; border: 1px solid #687339; border-radius: 5px; }
+
+#response-clock[open] {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow-y: auto;
+}
+#response-clock.awaiting-response { cursor: pointer; }
+.awaiting-response :is(#clock-title, .clock-face, #clock-close) { display: none; }
+#round-options .winner { font-size: clamp(18px, 3.2vmin, 42px); }
+#round-options .winner img { width: 8vmin; height: 8vmin; }
+.answer-prompt { color: var(--category); font-size: clamp(30px, 8vmin, 96px); font-weight: 900; line-height: 1.05; margin: .35em 0; }
+#round-options:not([hidden]) ~ .clock-face { width: min(34vmin, 300px); }
+#round-options:not([hidden]) ~ .clock-face #seconds { font-size: min(15vmin, 135px); }
